@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stink Scout</title>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const app=document.querySelector('#app');
+let state='start', round=1, score=0, time=30, combo=0, target=72, sniff=0, taskTimer;
+const suspects=[
+ {name:'Turbo Terry',sock:'#ffb703',shoe:'#213547',skill:'Citrus boots',icon:'🧢'},
+ {name:'Mellow Mia',sock:'#ef476f',shoe:'#5b3a29',skill:'Garden stompers',icon:'🌼'},
+ {name:'Cosmic Cole',sock:'#6c63ff',shoe:'#111827',skill:'Moon runners',icon:'🪐'},
+ {name:'Lucky Luz',sock:'#06d6a0',shoe:'#f72585',skill:'Lucky loafers',icon:'🍀'}
+];
+let player=suspects[0];
+
+function css(){
+ const style=document.createElement('style');
+ style.textContent=`
+@import url('https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@700;900&display=swap');
+:root{font-family:Nunito,system-ui;color:#18243a}*{box-sizing:border-box}body{margin:0;min-height:100vh;overflow:hidden;background:#f7dfb5}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;background-image:radial-gradient(#d19a56 1.2px,transparent 1.2px);background-size:14px 14px}
+#app{height:100vh;min-height:600px}.shell{height:100%;display:flex;flex-direction:column;max-width:1180px;margin:auto;padding:18px 28px 20px}.top{display:flex;align-items:center;justify-content:space-between;height:76px}.brand{font-family:'Bowlby One';font-size:26px;letter-spacing:-1px}.brand b{color:#ef5b43}.stats{display:flex;gap:10px}.pill{background:#fff;border:3px solid #18243a;border-radius:14px;padding:7px 13px;font-weight:900;box-shadow:3px 3px 0 #18243a}.pill span{color:#ef5b43}
+.stage{position:relative;flex:1;min-height:470px;border:4px solid #18243a;border-radius:28px;background:linear-gradient(#91d3dc 0 58%,#69bd86 58%);box-shadow:8px 8px 0 #18243a;overflow:hidden}.stage:before{content:"";position:absolute;left:-8%;right:-8%;bottom:-45px;height:230px;border-radius:50%;background:#4da96d;border:4px solid #18243a}.sun{position:absolute;width:95px;height:95px;border-radius:50%;background:#ffd166;border:4px solid #18243a;right:9%;top:42px;box-shadow:0 0 0 10px rgba(255,209,102,.35)}
+.cloud{position:absolute;width:110px;height:32px;border-radius:30px;background:white;border:3px solid #18243a;left:7%;top:72px}.cloud:before,.cloud:after{content:"";position:absolute;background:white;border:3px solid #18243a;border-bottom:0;border-radius:50% 50% 0 0}.cloud:before{width:38px;height:28px;left:18px;bottom:20px}.cloud:after{width:48px;height:38px;right:13px;bottom:20px}
+.hud{position:absolute;z-index:5;top:18px;left:18px;right:18px;display:flex;justify-content:space-between}.timer,.combo{background:#fff;border:3px solid #18243a;border-radius:12px;padding:8px 12px;font-weight:900}.combo{color:#ef5b43}.target{position:absolute;z-index:5;top:70px;left:50%;transform:translateX(-50%);background:#18243a;color:white;border-radius:999px;padding:8px 18px;font-weight:900}.target b{color:#ffd166}
+.character{position:absolute;z-index:3;left:50%;bottom:-8px;transform:translateX(-50%);width:310px;height:390px}.head{position:absolute;z-index:4;width:150px;height:150px;border:4px solid #18243a;border-radius:50%;background:#bc7c52;left:80px;top:28px}.hair{position:absolute;width:154px;height:62px;left:-6px;top:-12px;border:4px solid #18243a;border-radius:70px 70px 30px 30px;background:var(--hair,#f7b32b)}.hair:after{content:"";position:absolute;width:55px;height:28px;border-radius:50%;background:var(--hair,#f7b32b);right:-15px;top:25px}.face{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:24px}.body{position:absolute;z-index:2;left:65px;top:160px;width:180px;height:145px;border:4px solid #18243a;border-radius:70px 70px 20px 20px;background:#ef5b43}.arms{position:absolute;z-index:3;width:270px;height:80px;border:18px solid #bc7c52;border-top:0;border-radius:0 0 70px 70px;left:20px;top:204px}.feet{position:absolute;z-index:5;bottom:0;width:100%;height:115px}.sock{position:absolute;bottom:34px;width:75px;height:95px;border:4px solid #18243a;border-radius:18px 18px 8px 8px;background:var(--sock)}.sock.l{left:54px}.sock.r{right:54px}.shoe{position:absolute;bottom:0;width:105px;height:55px;border:4px solid #18243a;border-radius:45px 45px 12px 12px;background:var(--shoe)}.shoe.l{left:38px}.shoe.r{right:38px}.shoe:after{content:"";position:absolute;width:70px;height:7px;border-radius:8px;background:#fff;top:18px;left:17px}
+.sniffmeter{position:absolute;z-index:8;right:24px;bottom:24px;width:220px;padding:12px;background:#fff;border:4px solid #18243a;border-radius:18px;box-shadow:5px 5px 0 #18243a}.meterlabel{display:flex;justify-content:space-between;font-size:13px;font-weight:900}.track{height:22px;border:3px solid #18243a;border-radius:12px;margin-top:7px;overflow:hidden;background:#e8e4d8}.fill{height:100%;width:0;background:linear-gradient(90deg,#06d6a0,#ffd166,#ef476f);transition:width .08s}.sniffwave{position:absolute;z-index:7;left:50%;bottom:180px;transform:translateX(-50%);font-family:'Bowlby One';font-size:38px;color:#ef5b43;text-shadow:3px 3px 0 #fff;opacity:0}.sniffwave.go{animation:pop .55s}.particle{position:absolute;z-index:6;font-size:22px;animation:float 1s forwards}@keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.4)}40%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-90px) scale(1)}}@keyframes float{to{transform:translateY(-150px) rotate(30deg);opacity:0}}
+.controls{position:absolute;z-index:9;left:24px;bottom:24px}.sniffbtn{width:130px;height:74px;border:4px solid #18243a;border-radius:18px;background:#ffd166;font-family:'Bowlby One';font-size:18px;box-shadow:5px 5px 0 #18243a;cursor:pointer}.sniffbtn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #18243a}.key{display:block;font-family:Nunito;font-size:12px;margin-top:-2px}
+.overlay{position:absolute;z-index:20;inset:0;background:rgba(24,36,58,.78);display:grid;place-items:center;padding:20px}.card{width:min(520px,90%);text-align:center;background:#fff9e9;border:4px solid #18243a;border-radius:24px;padding:30px;box-shadow:9px 9px 0 #18243a}.card h1{font-family:'Bowlby One';font-size:48px;line-height:1;margin:0 0 12px}.card h1 span{color:#ef5b43}.card p{font-size:18px}.play{border:4px solid #18243a;border-radius:14px;background:#06d6a0;padding:13px 28px;font-family:'Bowlby One';font-size:20px;box-shadow:5px 5px 0 #18243a;cursor:pointer}.play:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #18243a}
+@media(max-width:700px){.shell{padding:8px;min-height:620px}.top{height:58px}.brand{font-size:18px}.pill{padding:5px 7px;font-size:12px}.stage{min-height:520px}.character{transform:translateX(-50%) scale(.82);transform-origin:bottom}.sniffmeter{right:12px;bottom:12px;width:150px}.controls{left:12px;bottom:12px}.sniffbtn{width:105px;height:62px;font-size:15px}.target{top:64px;font-size:13px}.hud{top:10px}.card h1{font-size:38px}}
+`;
+document.head.appendChild(style);
+ document.querySelector('#app').innerHTML='<div class="shell"></div>';
+}
+css();
+function render(){
+ const s=document.querySelector('.shell');
+ s.innerHTML=`<div class="top"><div class="brand"><b>STINK</b> SCOUT</div><div class="stats"><div class="pill">ROUND <span>${round}/3</span></div><div class="pill">POINTS <span>${score}</span></div></div></div>
+ <div class="stage"><div class="sun"></div><div class="cloud"></div><div class="hud"><div class="timer">${state==='play'?'⏱️ ':''}<span>${time}s</span></div><div class="combo">x${Math.max(1,combo)} COMBO</div></div>
+ <div class="target">TARGET: <b>${target}</b> SNIFF</div><div class="character" style="--sock:${player.sock};--shoe:${player.shoe};--hair:${round===1?'#f7b32b':round===2?'#8a5a44':'#202b46'}"><div class="head"><div class="hair"></div><div class="face">${round===2?'⌐■_■':'•‿•'}</div></div><div class="body"></div><div class="arms"></div><div class="feet"><div class="sock l"></div><div class="sock r"></div><div class="shoe l"></div><div class="shoe r"></div></div></div>
+ <div class="sniffwave" id="wave">SNIFF!</div><div class="controls"><button class="sniffbtn" id="sniff">SNIFF <span class="key">SPACE</span></button></div><div class="sniffmeter"><div class="meterlabel"><span>SNIFF-O-METER</span><b id="pct">${sniff}%</b></div><div class="track"><div class="fill" id="fill" style="width:${sniff}%"></div></div></div>
+ ${state==='start'?overlay('start'):state==='win'?overlay('win'):state==='end'?overlay('end'):''}</div>`;
+ document.querySelector('#sniff')?.addEventListener('pointerdown',sniffAction);
+}
+function overlay(type){if(type==='start')return `<div class="overlay"><div class="card"><h1>STINK <span>SCOUT</span></h1><p>Find the winning sniff before the clock runs out. Tap or press <b>SPACE</b> to charge the sniff-o-meter!</p><button class="play" id="play">START SCOUTING</button></div></div>`;
+ if(type==='win')return `<div class="overlay"><div class="card"><h1>ROUND <span>${round}</span> CLEAR</h1><p>${player.name} is ${target<=sniff?'tagged':'outscouted'}!<br><b>+${Math.max(0,score)} points</b></p><button class="play" id="next">${round<3?'NEXT SUSPECT':'FINAL SCORE'}</button></div></div>`;
+ return `<div class="overlay"><div class="card"><h1>SCOUT <span>REPORT</span></h1><p>You scored <b>${score}</b> points across ${round} rounds.</p><button class="play" id="again">PLAY AGAIN</button></div></div>`}
+render();
+app.addEventListener('click',e=>{if(e.target.id==='play')start();if(e.target.id==='next')nextRound();if(e.target.id==='again')reset();});
+function start(){state='play';round=1;score=0;combo=0;time=30;setupRound();taskTimer=setInterval(()=>{time--;renderTimer();if(time<=0)finish(false)},1000)}
+function setupRound(){player=suspects[round-1];sniff=0;target=68+round*5;render();}
+function renderTimer(){const t=document.querySelector('.timer span');if(t)t.textContent=time+'s'}
+function sniffAction(){if(state!=='play')return;sniff=Math.min(100,sniff+(12+Math.floor(Math.random()*7)));combo++;if(sniff>=target){sniff=target;finish(true)}else{const f=document.querySelector('#fill'),p=document.querySelector('#pct'),w=document.querySelector('#wave');if(f)f.style.width=sniff+'%';if(p)p.textContent=sniff+'%';if(w){w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}spawnPuff()} }
+function spawnPuff(){const stage=document.querySelector('.stage');if(!stage)return;const p=document.createElement('div');p.className='particle';p.textContent=['💨','☆','✦','?'][Math.floor(Math.random()*4)];p.style.left=(38+Math.random()*24)+'%';p.style.bottom='130px';stage.appendChild(p);setTimeout(()=>p.remove(),1000)}
+function finish(win){clearInterval(taskTimer);if(win){score+=time*20+round*100+combo*5}state='win';render();}
+function nextRound(){if(round>=3){state='end';render();clearInterval(taskTimer)}else{round++;time=30;combo=0;state='play';setupRound();taskTimer=setInterval(()=>{time--;renderTimer();if(time<=0)finish(false)},1000)}}
+function reset(){clearInterval(taskTimer);state='start';round=1;score=0;sniff=0;time=30;combo=0;render();}
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();sniffAction()}});
+</script>
+</body>
+</html>
